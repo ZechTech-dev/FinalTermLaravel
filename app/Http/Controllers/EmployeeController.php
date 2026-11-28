@@ -70,7 +70,7 @@ class EmployeeController extends Controller
             'role' => ['required', Rule::in(['Manager', 'Employee'])],
             'department_id' => ['required', 'exists:departments,department_id'],
             'status' => ['required', Rule::in(['Active', 'Inactive'])],
-            'hire_date' => ['nullable', 'date'],
+            'hire_date' => ['required', 'date'],
             'password' => ['nullable', 'string', 'min:8'],
             'profile_picture' => ['nullable', 'image', 'mimes:jpg,jpeg,png', 'max:5120'],
         ]);

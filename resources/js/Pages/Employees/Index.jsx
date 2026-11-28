@@ -27,24 +27,8 @@ export default function Index({ employees, departments = [], filters = {}, flash
         editForm.setData({ employee_id: employee.employee_id || '', employee_name: employee.employee_name || employee.name || '', email: employee.email || '', role: employee.role || (employee.roles?.[0]?.name) || 'Employee', department_id: employee.department_id || '', status: employee.status || 'Active', hire_date: employee.hire_date ? String(employee.hire_date).slice(0, 10) : '', password: '', profile_picture: null });
         setModal('edit');
     }
-    function submitAdd(e) {
-        e.preventDefault();
-        form.clearErrors();
-        form.transform(data => ({ ...data, hire_date: String(data.hire_date || '').slice(0, 10) }));
-        form.post(route('employees.store'), { forceFormData: true, preserveScroll: true, onSuccess: () => { setModal(null); form.reset(); }, onError: () => { setModal('add'); document.querySelector('.emp-modal')?.scrollTo({ top: 0, behavior: 'smooth' }); } });
-    }
-    function submitEdit(e) {
-        e.preventDefault();
-        if (!selected?.id) return;
-        editForm.clearErrors();
-        editForm.transform(data => ({ ...data, _method: 'put', hire_date: String(data.hire_date || '').slice(0, 10) }));
-        editForm.post(route('employees.update', selected.id), {
-                forceFormData: true,
-                preserveScroll: true,
-                onSuccess: () => { setModal(null); editForm.reset('password', 'profile_picture'); },
-                onError: () => { setModal('edit'); document.querySelector('.emp-modal')?.scrollTo({ top: 0, behavior: 'smooth' }); },
-            });
-    }
+    function submitAdd(e) { e.preventDefault(); form.post(route('employees.store'), { forceFormData: true, onSuccess: () => { setModal(null); form.reset(); } }); }
+    function submitEdit(e) { e.preventDefault(); editForm.transform(data => ({ ...data, _method: 'put' })).post(route('employees.update', selected.id), { forceFormData: true, onSuccess: () => setModal(null) }); }
     function removeEmployee(employee) { if (window.confirm(`Delete ${employee.employee_name || employee.name}? This cannot be undone.`)) router.delete(route('employees.destroy', employee.id)); }
     function doSearch(e) { e.preventDefault(); router.get(route('employees.index'), { search }, { preserveState: true, replace: true }); }
     const fields = (f) => <div className="emp-form-grid">
@@ -74,7 +58,7 @@ export default function Index({ employees, departments = [], filters = {}, flash
                 </tbody></table></div><div className="emp-pagination"><Pagination links={employees?.links || []}/></div>
             </div>
         </section>
-        {(modal === 'add' || modal === 'edit') && <div className="emp-modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setModal(null); }}><section className="emp-modal" role="dialog" aria-modal="true" aria-labelledby="emp-modal-title"><button className="emp-modal-close" onClick={() => setModal(null)} type="button" aria-label="Close"><i className="bi bi-x-lg"/></button><div className="emp-modal-heading"><div className="emp-title-icon"><i className={`bi ${modal === 'add' ? 'bi-person-plus' : 'bi-pencil-square'}`}/></div><div><h2 id="emp-modal-title">{modal === 'add' ? 'Add Employee' : 'Edit Employee'}</h2><p>{modal === 'add' ? "Enter the employee's information below." : 'Update the employee information below.'}</p></div></div><form noValidate onSubmit={modal === 'add' ? submitAdd : submitEdit} encType="multipart/form-data">{Object.keys((modal === 'add' ? form : editForm).errors).length > 0 && <div className="emp-alert error" role="alert"><strong>Could not save the employee.</strong><span>Please correct the highlighted fields and try again.</span><ul>{Object.entries((modal === 'add' ? form : editForm).errors).map(([field, message]) => <li key={field}>{message}</li>)}</ul></div>}{fields(modal === 'add' ? form : editForm)}<div className="emp-modal-actions"><button type="button" className="emp-cancel" onClick={() => setModal(null)}>Cancel</button><button type="submit" className="emp-add-btn emp-save-button">{modal === 'add' ? 'Add Employee' : 'Save Changes'}</button></div></form></section></div>}
+        {(modal === 'add' || modal === 'edit') && <div className="emp-modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setModal(null); }}><section className="emp-modal" role="dialog" aria-modal="true" aria-labelledby="emp-modal-title"><button className="emp-modal-close" onClick={() => setModal(null)} type="button" aria-label="Close"><i className="bi bi-x-lg"/></button><div className="emp-modal-heading"><div className="emp-title-icon"><i className={`bi ${modal === 'add' ? 'bi-person-plus' : 'bi-pencil-square'}`}/></div><div><h2 id="emp-modal-title">{modal === 'add' ? 'Add Employee' : 'Edit Employee'}</h2><p>{modal === 'add' ? "Enter the employee's information below." : 'Update the employee information below.'}</p></div></div><form onSubmit={modal === 'add' ? submitAdd : submitEdit} encType="multipart/form-data">{Object.keys((modal === 'add' ? form : editForm).errors).length > 0 && <div className="emp-alert error" role="alert"><strong>Could not save the employee.</strong><span>Please correct the highlighted fields and try again.</span><ul>{Object.entries((modal === 'add' ? form : editForm).errors).map(([field, message]) => <li key={field}>{message}</li>)}</ul></div>}{fields(modal === 'add' ? form : editForm)}<div className="emp-modal-actions"><button type="button" className="emp-cancel" onClick={() => setModal(null)}>Cancel</button><button type="submit" className="emp-add-btn" disabled={(modal === 'add' ? form : editForm).processing}>{(modal === 'add' ? form : editForm).processing ? 'Saving...' : modal === 'add' ? 'Add Employee' : 'Save Changes'}</button></div></form></section></div>}
         {modal === 'view' && selected && <div className="emp-modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) setModal(null); }}><section className="emp-modal emp-view-modal" role="dialog" aria-modal="true"><button className="emp-modal-close" onClick={() => setModal(null)} type="button"><i className="bi bi-x-lg"/></button><div className="emp-modal-heading"><div className="emp-title-icon"><i className="bi bi-person-vcard"/></div><div><h2>Employee Details</h2><p>Employee information and current status</p></div></div><div className="emp-detail-grid">{[['Employee ID',selected.employee_id],['Full Name',selected.employee_name || selected.name],['Position',selected.role || selected.roles?.[0]?.name],['Department',selected.department?.department_name],['Email',selected.email],['Status',selected.status],['Date Hired',selected.hire_date]].map(([label,value]) => <div className="emp-detail" key={label}><span>{label}</span><strong>{value || '—'}</strong></div>)}</div><div className="emp-modal-actions"><button type="button" className="emp-cancel" onClick={() => setModal(null)}>Close</button><button type="button" className="emp-add-btn" onClick={() => openEdit(selected)}>Edit Employee</button></div></section></div>}
     </AppLayout>;
 }
